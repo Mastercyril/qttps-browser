@@ -1,0 +1,5 @@
+{ "name": "qttps-browser-desktop", "version": "1.0.0", "description": "Qttps — 13th Chamber Quantum Nexus post-quantum browser", "main": "main.js", "author": "13th Chamber LLC", "license": "MIT",
+  "scripts": { "prep": "node ../scripts/prep-desktop.js", "dist": "npm run prep && electron-builder --win portable --x64" },
+  "build": { "appId": "com.13thchamber.qttps", "productName": "Qttps", "files": ["main.js","preload.js","engine.mjs","ui/**"], "protocols": [{ "name": "Qttps", "schemes": ["qttps"] }],
+    "win": { "target": "portable", "signAndEditExecutable": false }, "portable": { "artifactName": "Qttps.exe" }, "directories": { "output": "release" }, "npmRebuild": false },
+  "devDependencies": { "electron": "^33.0.0", "electron-builder": "^25.1.8" } }

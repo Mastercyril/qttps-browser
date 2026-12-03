@@ -1,0 +1,6 @@
+node_modules
+web/public/app.bundle.js
+desktop/ui/app.bundle.js
+desktop/engine.mjs
+desktop/release
+.vercel
