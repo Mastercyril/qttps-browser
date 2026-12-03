@@ -2,6 +2,7 @@
 // (or uses QTTPS_GATEWAY), and serves the same browser UI as the web version.
 const { app, BrowserWindow, protocol, ipcMain, net } = require('electron');
 const path = require('path'); const fs = require('fs');
+const { pathToFileURL } = require('url');
 protocol.registerSchemesAsPrivileged([{ scheme: 'qttps', privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true } }]);
 let win, gwUrl, esm;
 const logPath = path.join(app.getPath('userData'), 'qttps.log');
@@ -12,7 +13,7 @@ if (!lock) app.quit();
 app.on('second-instance', (_e, argv) => { const u = argv.find((a) => /^qttps:\/\//i.test(a)); if (u && win) { win.show(); win.webContents.executeJavaScript(`window.qttpsGo(${JSON.stringify(u)})`); } });
 
 async function boot() {
-  esm = await import(path.join(__dirname, 'engine.mjs'));
+  esm = await import(pathToFileURL(path.join(__dirname, 'engine.mjs')).href);
   if (process.env.QTTPS_GATEWAY) gwUrl = process.env.QTTPS_GATEWAY;
   else { const s = await esm.startServer({ log: (...a) => log('[gateway]', ...a) }); gwUrl = s.url; }
   log('gateway', gwUrl);
