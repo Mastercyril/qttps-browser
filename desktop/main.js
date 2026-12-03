@@ -23,6 +23,7 @@ async function boot() {
     try { const r = await client.request(q.name, q.path); return new Response(r.body, { status: r.status, headers: { 'content-type': r.type } }); }
     catch (e) { return new Response('QTTPS error: ' + e.message, { status: 502 }); }
   });
+  ipcMain.on('qttps-info-sync', (e) => { e.returnValue = { gateway: gwUrl, assistUrl: process.env.QTTPS_ASSIST || 'https://qttps-browser.vercel.app/api/assist' }; });
   ipcMain.handle('qttps-info', () => ({ gateway: gwUrl, assistUrl: process.env.QTTPS_ASSIST || 'https://qttps-browser.vercel.app/api/assist' }));
   app.setAsDefaultProtocolClient('qttps');
   win = new BrowserWindow({ width: 1280, height: 820, title: 'Qttps · 13th Chamber Quantum Nexus', backgroundColor: '#f4f7fc', autoHideMenuBar: true,
