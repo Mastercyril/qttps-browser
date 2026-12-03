@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Qttps · 13th Chamber Quantum Nexus Browser</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header class="bar">
+  <div class="brand"><span class="logo">Q</span><b>Qttps</b><small>13th Chamber · Quantum Nexus</small></div>
+  <button id="back" title="Back">‹</button><button id="fwd" title="Forward">›</button><button id="reload" title="Reload">⟳</button>
+  <form id="go" autocomplete="off">
+    <span id="lock" class="lock idle" title="Not connected">○ idle</span>
+    <input id="addr" value="qttps://nexus.q/" spellcheck="false" aria-label="address">
+    <button type="submit">Go</button>
+  </form>
+  <select id="mode" title="Key exchange strength"><option value="standard">ML-KEM-768</option><option value="high">ML-KEM-1024 (high)</option></select><select id="aead" title="Cipher"><option value="aes-256-gcm">AES-256-GCM</option><option value="chacha20-poly1305">ChaCha20-Poly1305</option></select><label title="require SLH-DSA registry signature" style="font-size:12px"><input type="checkbox" id="slh">SLH-DSA</label>
+  <button id="toggle" title="Sidebar">☰</button>
+</header>
+<div class="shortcuts">Try:
+  <a href="#" data-u="qttps://nexus.q/">nexus.q</a>
+  <a href="#" data-u="qttps://13thchamber.q/">13thchamber.q</a>
+  <a href="#" data-u="qttps://about.q/">about.q</a>
+  <a href="#" data-u="qttps://qsam.q/">qsam.q (proxied)</a>
+  <a href="#" data-u="qttps://nope.q/">nope.q (not registered)</a>
+  <a href="#" data-u="qttps://nexuss.q/">nexuss.q (lookalike)</a>
+  <a href="#" data-u="https://13thchamberllc.com/">plain https (not PQC)</a>
+</div>
+<main class="split">
+  <section id="view"><div id="frameHost"></div><div id="msg" class="msg"></div></section>
+  <aside id="side">
+    <nav><button class="tab on" data-t="hs">PQC handshake</button><button class="tab" data-t="ai">Nexus assistant</button><button class="tab" data-t="q13">13th Chamber layers</button><button class="tab" data-t="info">Real vs simulated</button></nav>
+    <div id="hs" class="pane on"><div id="sum" class="sum">No connection yet.</div><ol id="log"></ol></div>
+    <div id="ai" class="pane"><div id="chat"></div><form id="chatf"><input id="chatin" placeholder="Ask Nexus about this page or QTTPS…"><button>Send</button></form></div>
+    <div id="q13" class="pane"><div id="q13out" class="sum">Loading simulation…</div><p style="font-size:12px;color:#44506b">QSAM binding tag, SCORE GEL, ESCORT, ARQQ, QEL and CHSH+noise mitigation from the 13th Chamber patent specs. These are layers on top of the audited X25519 + ML-KEM-768 base and are <b>classical simulation / scoring</b> — no quantum hardware, no extra key entropy.</p></div>
+    <div id="info" class="pane"><h3>Real</h3><ul><li>Hybrid key exchange: X25519 + ML-KEM-768 (or ML-KEM-1024) (FIPS 203) + an independent S-Corner ML-KEM token; all feed one HKDF</li><li>No downgrade: the client accepts only the suite it asked for; qttps:// never falls back to classical https</li><li>Padding, rekeying, lookalike-name blocking, optional SLH-DSA</li><li>Gateway identity signature: ML-DSA-65 (FIPS 204)</li><li>HKDF-SHA256 key schedule, AES-256-GCM encrypted requests/responses, Finished MACs</li><li>Signed name records (ML-DSA-65)</li></ul><h3>Simulated / not included</h3><ul><li>BB84, QEL and CHSH are classical simulations; nothing here is provably unbreakable</li><li>No quantum hardware or quantum internet — this is post-quantum cryptography on ordinary networks</li><li>The QChain name anchor is a <b>simulated local</b> hash; nothing is written on-chain yet</li><li>Gateway identity trust is first-use pinning, not a CA</li><li>The carrier is ordinary HTTPS to the gateway; QTTPS adds a second, PQC-protected layer</li></ul></div>
+  </aside>
+</main>
+<script src="app.bundle.js"></script>
+</body></html>
