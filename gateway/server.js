@@ -19,7 +19,7 @@ export function startServer({ port = 0, master = masterFromEnv(), host = '127.0.
       let body = null;
       if (req.method === 'POST') { const chunks = []; for await (const c of req) chunks.push(c); body = JSON.parse(Buffer.concat(chunks).toString() || '{}'); }
       const op = u.searchParams.get('op');
-      const out = await gw.dispatch(op, body);
+      const out = await gw.dispatch(op, body, Object.fromEntries(u.searchParams));
       log(op, 'ok');
       res.writeHead(200, { 'content-type': 'application/json', ...cors }); res.end(JSON.stringify(out));
     } catch (e) { log('error', e.message); res.writeHead(e.status || 400, cors); res.end(e.message); }

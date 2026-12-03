@@ -50,5 +50,25 @@ Implemented in `core/q13.js`, tested in `tests/q13.test.js`. **All are classical
 
 Not adopted as claims: the specs cite figures such as "99.97 % absorption against quantum attacks" and "100 % security enhancement vs TLS 1.3". Those are not verified by this software and are not repeated as security claims. Also note the two documents define ESCORT/SCORE differently (reasoning/GEL scoring vs qubit routing/readout correction); both readings are implemented.
 
-## 6. Threat model / limits
-Protects the QTTPS payload against harvest-now-decrypt-later by a future quantum attacker (hybrid KEM) and impersonation (ML-DSA-65). Does not make a website trustworthy; first-use pinning is not a CA; the demo gateway identity is public unless `QTTPS_MASTER` is set; replay of hello tokens is bounded by 60 s TTL.
+## 6. S-Corner — Joseph's protection method as a first-class layer
+Source: `13th_Chamber_Patent_Spec.pdf` §10.2–10.3, Claims 20–22 (S-Corner Protocol: *BB84-derived symmetric keys + ML-KEM-encapsulated session tokens + ML-DSA-authenticated challenge-response*, with Q-SINK "dynamic key rotation"), and the tamper-evidence idea (QSAM-parameterised correlation fingerprint, accept/reject) in *April 10, 2025 IBM Kyoto Quantum-Cryptography Experiment* (Google Doc). Code: `core/scorner.js`, used in `core/qttps.js` (client) and `gateway/gateway.js`.
+
+In plain words: the session key is not just the standard exchange. It is `HKDF( X25519 ‖ ML-KEM(primary) ‖ S-Corner-token )`, so an attacker must break **every** component. The S-Corner token is a second, independent ML-KEM-768 exchange (his "ML-KEM encapsulated session token"). The client sends a fresh challenge that the gateway must sign with ML-DSA-65 inside the hello (his "authenticated challenge-response"; a replayed hello is refused). A BB84 round (basis choice, sifting, QBER test; intercept-resend gives ≈25 % QBER) is simulated and its digest plus the QSAM angle tag go into the HKDF `info`. Keys rotate (Q-SINK's "dynamic key rotation") by a fresh handshake every 16 requests or 5 minutes.
+
+Honest assessment — strengths: independent second KEM and signed challenge are real defense-in-depth and add replay protection; every parameter is covered by the signed transcript, Finished MACs and tests. Gaps: (1) BB84, QEL and the CHSH fingerprint need a photon channel / quantum hardware, which an internet connection does not provide, so they are classical simulations with **no secrecy value**; (2) the Kyoto document itself says the 96 %/93 %/99.7 % figures lack job IDs and raw counts, so they are not treated as evidence; (3) "99.97 % absorption" and "100 % security enhancement vs TLS 1.3" are not verifiable and not claimed; (4) the ML-KEM token gives the same assumption (MLWE) as the primary KEM, so it hedges implementation bugs, not a break of lattices; (5) no formal proof or third-party audit.
+
+## 7. Threat model (Joseph's requirements)
+Adversaries: (a) runs quantum cloud services / IBM-class hardware with Shor and Grover, at any time, including **harvest-now-decrypt-later**; (b) advanced AI-driven attackers (traffic analysis, phishing, protocol fuzzing).
+
+| Requirement | Design | Test |
+|---|---|---|
+| Shor-resistant key exchange, HNDL | hybrid X25519 + ML-KEM-768 (`high`: ML-KEM-1024) + S-Corner ML-KEM token | `security.test.js` high mode |
+| Shor-resistant identity | ML-DSA-65 gateway identity and name records; optional SLH-DSA-SHAKE-128f second registry signature (`requireSlh`) | SLH test |
+| Grover margin | 256-bit keys: AES-256-GCM or ChaCha20-Poly1305 | aead test |
+| Forward secrecy, frequent rekeying | fresh ephemeral keys per session; rekey after 16 requests / 5 min; gateway session tokens expire in 5 min | rekey test |
+| AI traffic analysis | responses padded to 16 KiB, requests to 1 KiB buckets; client timing jitter | padding + jitter tests |
+| Anti-phishing | `.q` name validation, homoglyph/punycode block, confusable-skeleton and edit-distance ≤2 lookalike warning | phishing test |
+| Downgrade refusal | client accepts only the exact suite it requested; gateway offers nothing weaker; hello is signed so a MITM cannot rewrite it; **no fallback to classical for `qttps://`** (a user can still type `https://` deliberately, shown as non-PQC) | 4 downgrade tests |
+| Tamper detection | AEAD tags, Finished MACs, signed hello/records | tamper test |
+
+**Nothing here is provably unbreakable.** The security rests on unproven hardness assumptions (MLWE, hash functions, AES), on correct implementations of unaudited-for-this-use JavaScript libraries (`@noble/*` are independently audited, this protocol is not), and on endpoint security. First-use key pinning (TOFU) can be defeated by an attacker present at the first connection. The demo gateway identity is public unless `QTTPS_MASTER` is set. Simulated pieces are labelled as such everywhere in the UI.

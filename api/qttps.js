@@ -8,7 +8,7 @@ export default async function handler(req, res) {
   gw ||= createGateway({ master: masterFromEnv() });
   try {
     const op = req.query.op;
-    const out = await gw.dispatch(op, req.method === 'POST' ? (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) : null);
+    const out = await gw.dispatch(op, req.method === 'POST' ? (typeof req.body === 'string' ? JSON.parse(req.body) : req.body) : null, req.query);
     res.setHeader('cache-control', 'no-store'); res.status(200).json(out);
   } catch (e) { res.status(e.status || 400).send(e.message); }
 }

@@ -1,10 +1,12 @@
-import { QttpsClient, parseQttps, dec } from '../core/qttps.js';
+import { QttpsClient, parseQttps, dec, checkName } from '../core/qttps.js';
 const $ = (s) => document.querySelector(s);
 const desktop = window.qttpsDesktop; // present in the Electron app
 const GATEWAY = location.protocol.startsWith('http') ? location.origin + '/api/qttps' : null;
 const hist = []; let hi = -1; let current = null;
 const pins = new Map(JSON.parse(localStorage.getItem('qttps.pins') || '[]'));
-let client = null;
+let client = null; let KNOWN = [];
+const base0 = () => (desktop ? desktop.gateway : GATEWAY);
+fetch(base0() + (base0().includes('?') ? '&' : '?') + 'op=names', { method: 'POST', body: '{}' }).then((r) => r.json()).then((n) => (KNOWN = n)).catch(() => {});
 function setLock(cls, text, title) { const l = $('#lock'); l.className = 'lock ' + cls; l.textContent = text; l.title = title || text; }
 function logStep(e) {
   const li = document.createElement('li'); const d = { ...e }; delete d.t; delete d.step;
@@ -40,15 +42,19 @@ export async function go(input, push = true) {
   }
   $('#log').innerHTML = ''; window.__qttpsLog = []; setLock('idle', '… handshaking');
   try {
-    client = new QttpsClient(desktop ? desktop.gateway : GATEWAY, { onLog: logStep, pins });
+    const ph = checkName(q.name, KNOWN);
+    if (ph.level !== 'ok') { logStep({ step: 'phishing-check', level: ph.level, reasons: ph.reasons.join('; ') }); }
+    if (ph.level === 'block') { setLock('err', '✕ lookalike / invalid name blocked'); showMsg(`<b>Blocked:</b> ${ph.reasons.join('; ')}.`); $('#frameHost').innerHTML = ''; return; }
+    if (ph.level === 'warn') showMsg(`<b>Careful:</b> ${ph.reasons.join('; ')}.`);
+    client = new QttpsClient(base0(), { onLog: logStep, pins, mode: $('#mode').value, aead: $('#aead').value, requireSlh: $('#slh').checked, jitterMs: 150 });
     const r = await client.request(q.name, q.path);
     localStorage.setItem('qttps.pins', JSON.stringify([...pins])); summary(r);
     if (r.status === 404 && !r.record) {
       setLock('err', '✕ name not registered'); frame(dec.decode(r.body));
-      showMsg(`<b>${q.name}</b> is not in the QChain-anchored registry. <button id="fb">Try https://${q.name} (not PQC)</button>`); $('#fb').onclick = () => go('https://' + q.name);
+      showMsg(`<b>${q.name}</b> is not in the QChain-anchored registry. qttps:// never falls back to classical https; type an https:// address yourself if you want a non-PQC page.`);
       return;
     }
-    setLock('pqc', '🔒 PQC · X25519+ML-KEM-768', `Hybrid key exchange, ML-DSA-65 identity ${r.fingerprint}, AES-256-GCM`);
+    setLock('pqc', '🔒 PQC · ' + r.suite.split('/')[0], `Hybrid key exchange, ML-DSA-65 identity ${r.fingerprint}, AES-256-GCM`);
     if (/html/.test(r.type)) frame(dec.decode(r.body)); else if (/^image\//.test(r.type)) frame(`<img src="data:${r.type};base64,${btoa(String.fromCharCode(...r.body))}">`); else frame('<pre>' + dec.decode(r.body).replace(/</g, '&lt;') + '</pre>');
   } catch (e) { logStep({ step: 'error', message: e.message }); setLock('err', '✕ ' + e.message.slice(0, 40), e.message); showMsg('Connection failed: ' + e.message); }
 }
